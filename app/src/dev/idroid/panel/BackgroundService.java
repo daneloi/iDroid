@@ -33,7 +33,8 @@ import android.util.Log;
  */
 public class BackgroundService extends Service {
     static final String STOP_ON_REMOVE = "stopPhoneOnTaskRemoval";
-    private static final String CHANNEL = "running";
+    private static final String CHANNEL = "running-silent";
+    private static final String OLD_CHANNEL = "running";  // of low importance
     private static final int NOTIFICATION = 2;
     private static final String REPOST = "dev.idroid.panel.REPOST";  // the notification was swiped away
 
@@ -224,8 +225,14 @@ public class BackgroundService extends Service {
     private Notification notification() {
         CharSequence title = Device.current(this).words(getString(R.string.running_title));
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.running_channel),
-                NotificationManager.IMPORTANCE_LOW));  // (MIN makes the system add a louder notice)
+        // Silent, but of default importance: One UI files a low one as insignificant, at the end
+        // of the shade with no icon and no chip. A channel's importance cannot be raised later.
+        NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.running_channel),
+                NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        nm.createNotificationChannel(channel);
+        nm.deleteNotificationChannel(OLD_CHANNEL);
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, WatchActivity.companion ? WatchActivity.class : MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE);
