@@ -339,6 +339,7 @@ enum Device {
     /** Optional max width cap for the local macOS display (0 = Auto / up to 2560 px). */
     enum MacResolutionCap {
         AUTO(0),
+        W2048(MacDesktop.FOLD_HIDPI_WIDTH),
         W1920(1920),
         W1600(1600),
         W1440(1440),
@@ -357,7 +358,12 @@ enum Device {
         }
 
         static MacResolutionCap current(Context c) {
-            String saved = c.getSharedPreferences("panel", Context.MODE_PRIVATE).getString(PREF, AUTO.name());
+            String saved = c.getSharedPreferences("panel", Context.MODE_PRIVATE).getString(PREF, null);
+            if (saved == null) {
+                int[] dm = macLocalDisplayMetrics(c);
+                String soc = android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MODEL : "";
+                return fromMaxWidth(MacDesktop.defaultLocalWidthCap(soc, dm[0], dm[1]));
+            }
             try { return valueOf(saved); }
             catch (IllegalArgumentException e) { return AUTO; }
         }

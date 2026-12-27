@@ -256,6 +256,23 @@ final class MacDesktop {
         return recommendedDpi(w, h);
     }
 
+    /**
+     * A width cap that keeps the Retina (2.0x) desktop, unlike the lower caps: for the nearly
+     * square inner screen of a large foldable, where a 1.0x desktop is too small to read.
+     */
+    static final int FOLD_HIDPI_WIDTH = 2048;
+
+    /**
+     * The width cap before the user chooses one: FOLD_HIDPI_WIDTH on a Snapdragon 8 Elite Gen 5
+     * (SM8850) with a screen wider than that and no narrower than 4:3, else 0 (Auto).
+     */
+    static int defaultLocalWidthCap(String soc, int displayW, int displayH) {
+        int w = Math.max(displayW, displayH);
+        int h = Math.min(displayW, displayH);
+        return soc != null && soc.regionMatches(true, 0, "SM8850", 0, 6) && w > FOLD_HIDPI_WIDTH && h * 4 >= w * 3
+                ? FOLD_HIDPI_WIDTH : 0;
+    }
+
     /** Resolves landscape {width, height, ppi} for the local macOS display with an optional width cap (0 = Auto/2560). */
     static int[] resolveLocalGeometry(int maxWidthCap, int displayW, int displayH, int displayDpi) {
         return resolveLocalGeometry(maxWidthCap, displayW, displayH, displayDpi, false);
@@ -270,6 +287,7 @@ final class MacDesktop {
             h = DEFAULT_HEIGHT;
         }
         int cap = maxWidthCap > 0 ? Math.max(1280, Math.min(2560, maxWidthCap)) : 2560;
+        int uncappedW = w;
         if (w > cap) {
             h = Math.round(h * ((float) cap / w));
             w = cap;
@@ -281,6 +299,10 @@ final class MacDesktop {
         int ppi = (maxWidthCap > 0 && w < 2560)
                 ? recommendedDpi(w, h)
                 : (displayDpi >= 120 && displayDpi <= 1000 ? displayDpi : 416);
+        // The same physical size with fewer pixels; 190 ppi or more keeps the 2.0x mode.
+        if (maxWidthCap == FOLD_HIDPI_WIDTH && displayDpi >= 190 && displayDpi <= 1000) {
+            ppi = Math.max(190, Math.round(displayDpi * ((float) w / uncappedW)));
+        }
         return portrait ? new int[] {h, w, ppi} : new int[] {w, h, ppi};
     }
 

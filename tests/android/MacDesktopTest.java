@@ -87,6 +87,16 @@ public final class MacDesktopTest {
         checkEq(MacDesktop.panelSpec(MacDesktop.resolveLocalGeometry(0, 800, 600, 240)),
                 "1920x1080@240", "local AUTO small display fallback");
 
+        // Galaxy Z Fold 8 Ultra inner screen: fewer pixels by default, still Retina
+        checkEq(MacDesktop.defaultLocalWidthCap("SM8850", 2256, 2504), 2048, "Fold 8 Ultra default cap");
+        checkEq(MacDesktop.defaultLocalWidthCap("SM8850", 1080, 2520), 0, "cover screen stays Auto");
+        checkEq(MacDesktop.defaultLocalWidthCap("SM8850", 1800, 2880), 0, "16:10 tablet stays Auto");
+        checkEq(MacDesktop.defaultLocalWidthCap("SM8750", 2256, 2504), 0, "other SoC stays Auto");
+        checkEq(MacDesktop.panelSpec(MacDesktop.resolveLocalGeometry(2048, 2256, 2504, 420)),
+                "2048x1844@344", "2048 cap keeps HiDPI density");
+        checkEq(MacDesktop.panelSpec(MacDesktop.resolveLocalGeometry(2048, 2256, 2504, 420, true)),
+                "1844x2048@344", "2048 cap in portrait");
+
         // External display ignores local cap; Desktop mode overrides local cap
         MacDesktop.Config localOff = new MacDesktop.Config();
         localOff.enabled = false;
