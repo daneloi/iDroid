@@ -35,6 +35,7 @@ public class BackgroundService extends Service {
     static final String STOP_ON_REMOVE = "stopPhoneOnTaskRemoval";
     private static final String CHANNEL = "running";
     private static final int NOTIFICATION = 2;
+    private static final String REPOST = "dev.idroid.panel.REPOST";  // the notification was swiped away
 
     /** The preference: iPhone's and iPad's sound goes on while the panel is not on the screen. */
     static final String BACKGROUND_AUDIO = "background-audio";
@@ -194,6 +195,12 @@ public class BackgroundService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && REPOST.equals(intent.getAction())) {
+            // Android 14 on lets the user swipe it away: it comes back while iOS is kept.
+            if (running == this && wanted) show();
+            else stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         int key = intent == null ? 0 : intent.getIntExtra(KEY, 0);
         if (key != 0) {
             if (running == this) tap(key);
@@ -227,7 +234,14 @@ public class BackgroundService extends Service {
                 .setContentTitle(title)
                 .setContentText(getString(R.string.running_text))
                 .setContentIntent(open)
+                .setDeleteIntent(PendingIntent.getService(this, 0,
+                        new Intent(this, getClass()).setAction(REPOST), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true);
+        // A Live Update (Android 16 on): a chip by the clock, there even when the status bar
+        // has no room for this quiet notification's icon. With the media controls' style,
+        // below, Android does not promote it.
+        n.getExtras().putBoolean("android.requestPromotedOngoing", true);
+        if (Build.VERSION.SDK_INT >= 36) n.setShortCriticalText(Device.current(this).system);
         if (session != null) {
             n.addAction(control(android.R.drawable.ic_media_previous, R.string.media_previous, PanelLink.USAGE_PREVIOUS));
             n.addAction(playing
