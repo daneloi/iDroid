@@ -332,6 +332,9 @@ jobs:
             echo "::warning::no ANDROID_KEYSTORE secret: signed with a key made for this run"
           fi
 
+      - name: Version tags
+        run: git fetch https://github.com/tiann/iDroid 'refs/tags/v*:refs/tags/v*'
+
       - name: APK
         id: apk
         run: |
